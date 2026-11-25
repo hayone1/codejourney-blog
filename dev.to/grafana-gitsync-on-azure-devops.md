@@ -5,7 +5,6 @@ description: How to take full advantage of Grafana Git Sync in Azure DevOps.
 tags: 'azuredevops, monitoring, observability, kubernetes'
 cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/cover/cover.png'
 canonical_url: 'https://codejourney.io/blog/grafana-gitsync-on-azure-devops'
-date: '2026-11-24T02:27:20Z'
 ---
 
 Grafana's Git Sync features let you sync your dashboards as JSON/YAML files in Git and manage them as code. This brings the auditability and automation goodies of Git with the added benefit of bi-directional synchronization.<br>
