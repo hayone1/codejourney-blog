@@ -3,7 +3,7 @@ title: 'Affordable Kubernetes: The best options'
 published: true
 description: Highlighting some of the cheapest reliable options for deploying and running Kubernetes.
 tags: 'kubernetes, devops, terraform, linux'
-cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/covers/affordable-kubernetes-the-best-options.png'
+cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/affordable-kubernetes-the-best-options/cover/cover.png'
 canonical_url: 'https://codejourney.io/blog/affordable-kubernetes-the-best-options'
 id: 5061006
 date: '2026-11-18T02:27:20Z'
@@ -24,7 +24,7 @@ That's great, but it's still the cloud, and the cloud is still expensive. This m
 
 {% enddetails %}
 
-![Line chart of total cost over 12 months for a 16GB, 8 CPU test environment. The OrangePi stays flat at $350 after the one-time purchase. Hetzner grows by $80 a month and passes the OrangePi in month 5. Contabo grows by $45 a month and passes the OrangePi in month 8.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/diagrams/affordable-kubernetes-the-best-options-cost.png)
+![Line chart of total cost over 12 months for a 16GB, 8 CPU test environment. The OrangePi stays flat at $350 after the one-time purchase. Hetzner grows by $80 a month and passes the OrangePi in month 5. Contabo grows by $45 a month and passes the OrangePi in month 8.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/affordable-kubernetes-the-best-options/diagrams/cost.png)
 
 Firstly, it's important to remove any stereotypes that tell you that production environments can only be deployed on a major hyperscaler or some super expensive self-maintained data center. There are several organizations that were able to reduce their entire cloud bill from tens of thousands to a few thousand dollars because they changed their mindset. That said, let's get into the options.
 
@@ -73,7 +73,7 @@ That method wasn't really neat, so what I'd rather advise is to use [fast revers
 
 > Tailscale can also do the job.
 
-![How a reader reaches the OrangePi cluster: the browser connects to a public Contabo VPS running k3s, and an frp tunnel (or SSH reverse tunnel, or Tailscale) carries the traffic through the home router and switch to the four Orange Pi nodes. On the local network, devices reach the nodes directly.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/diagrams/affordable-kubernetes-the-best-options-pi-access.png)
+![How a reader reaches the OrangePi cluster: the browser connects to a public Contabo VPS running k3s, and an frp tunnel (or SSH reverse tunnel, or Tailscale) carries the traffic through the home router and switch to the four Orange Pi nodes. On the local network, devices reach the nodes directly.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/affordable-kubernetes-the-best-options/diagrams/pi-access.png)
 
 ## Hetzner
 
@@ -98,7 +98,7 @@ I personally use Contabo in production. Like Hetzner, you can [buy domains from 
 The Terraform module I use is [contabo-kubernetes](https://registry.terraform.io/modules/hayone1/kubernetes/contabo/latest). It's the only module available. It also comes with support for Tailscale/Headscale integration. One major difference in the architecture compared to the Hetzner setup is that your load balancer will essentially be one or more of the nodes rather than a dedicated cloud load balancer service.
 You can also use [k3s-ansible](https://github.com/k3s-io/k3s-ansible) if Ansible is your preferred route.
 
-![Load balancing on Hetzner and on Contabo. On Hetzner, traffic from the internet reaches a managed Hetzner Load Balancer, which spreads it over the cluster nodes. On Contabo, traffic reaches the public IP of one or more cluster nodes, and that node acts as the load balancer for the rest of the cluster.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/diagrams/affordable-kubernetes-the-best-options-load-balancer.png)
+![Load balancing on Hetzner and on Contabo. On Hetzner, traffic from the internet reaches a managed Hetzner Load Balancer, which spreads it over the cluster nodes. On Contabo, traffic reaches the public IP of one or more cluster nodes, and that node acts as the load balancer for the rest of the cluster.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/affordable-kubernetes-the-best-options/diagrams/load-balancer.png)
 
 ## Wrapping up
 

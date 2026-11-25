@@ -15,7 +15,7 @@ Draw every diagram in a post with draw.io. Do not use Mermaid, PlantUML, or ASCI
 
 ## File name and location
 
-- Save each diagram as `public/images/diagrams/<post-slug>-<name>.drawio.svg`, for example `public/images/diagrams/kubernetes-for-solo-developers-traffic.drawio.svg`.
+- Save each diagram as `public/images/<post-slug>/diagrams/<name>.drawio.svg`, for example `public/images/kubernetes-for-solo-developers/diagrams/traffic.drawio.svg`. The folder `<post-slug>` has the same name as the post file.
 - Use lowercase words and hyphens in `<name>`.
 - Always use the double extension `.drawio.svg`. The draw.io editors use that extension to open the file as an editable diagram.
 
@@ -24,7 +24,7 @@ Draw every diagram in a post with draw.io. Do not use Mermaid, PlantUML, or ASCI
 Use a normal Markdown image with a path from the site root:
 
 ```md
-![How a request reaches the pod: browser, Cloudflare, ingress, service, pod](/images/diagrams/kubernetes-for-solo-developers-traffic.drawio.svg)
+![How a request reaches the pod: browser, Cloudflare, ingress, service, pod](/images/kubernetes-for-solo-developers/diagrams/traffic.drawio.svg)
 ```
 
 - Write alt text that says what the diagram shows, not only its title. Screen readers and search engines read the alt text.
@@ -35,7 +35,7 @@ Use a normal Markdown image with a path from the site root:
 ### In VS Code (preferred)
 
 1. Install the extension "Draw.io Integration" (`hediet.vscode-drawio`).
-2. Create an empty file with the name from above, for example `public/images/diagrams/my-post-flow.drawio.svg`.
+2. Create an empty file with the name from above, for example `public/images/my-post/diagrams/flow.drawio.svg`.
 3. Open the file. VS Code shows the draw.io editor.
 4. Draw the diagram and save. The extension writes the SVG image and the draw.io source into the same file.
 
@@ -55,7 +55,7 @@ An agent cannot click in the draw.io editor. Write the file directly, then ask t
 - When the draw.io desktop app is installed, let the app draw the SVG instead. Write the source to a temporary `.drawio` file, then run:
 
   ```sh
-  drawio --export --format svg --embed-diagram --output public/images/diagrams/<file>.drawio.svg <temp>.drawio
+  drawio --export --format svg --embed-diagram --output public/images/<post-slug>/diagrams/<name>.drawio.svg <temp>.drawio
   ```
 
 A minimal file with one box looks like this:
@@ -77,5 +77,5 @@ A minimal file with one box looks like this:
 ## Before you commit
 
 - Open the post in the local site (`pnpm dev` in `hayone1/codejourney`) and check that the diagram shows. The site copies `public/` of this repository when the dev server starts, so restart the dev server after you add or change a diagram.
-- The site does not serve top-level files of `public/`, folders that start with `_` or `.`, the folder `api`, or HTML files. Keep diagrams in `public/images/diagrams/`.
+- The site does not serve top-level files of `public/`, folders that start with `_` or `.`, the folder `api`, or HTML files. Keep diagrams in `public/images/<post-slug>/diagrams/`.
 - Check that the file opens in draw.io as an editable diagram, not as a flat picture.

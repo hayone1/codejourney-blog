@@ -3,25 +3,24 @@ title: 'Grafana GitSync on Azure DevOps'
 published: true
 description: How to take full advantage of Grafana Git Sync in Azure DevOps.
 tags: 'azuredevops, monitoring, observability, kubernetes'
-cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/covers/grafana-gitsync-on-azure-devops.png'
+cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/cover/cover.png'
 canonical_url: 'https://codejourney.io/blog/grafana-gitsync-on-azure-devops'
-id: XXX
 date: '2026-11-24T02:27:20Z'
 ---
 
-Grafana's Git Sync feature lets you sync your dashboards as JSON/YAML files in Git and manage them as code. This brings the auditability and automation goodies of Git with the added benefit of bi-directional synchronization.<br>
-You also get enhanced integrations features like automated pull request comments with dashboard preview for specific Git providers such as GitHub, GitLab and Bitbucket.
+Grafana's Git Sync features let you sync your dashboards as JSON/YAML files in Git and manage them as code. This brings the auditability and automation goodies of Git with the added benefit of bi-directional synchronization.<br>
+You also get enhanced integration features like automated pull request comments with dashboard preview for specific Git providers such as GitHub, GitLab and Bitbucket.
 
-Any provider that's not directly supported is meant to use [pure git](https://grafana.com/docs/grafana-cloud/learn-and-build/as-code/git-sync/usage-limits/#the-pure-git-repository-type) which offers Git over HTTPS, with no provider-specific logic. Seeing as there is no specific support for Azure DevOps, pure git seems like the obvious way out until you realize that pure git only supports Smart HTTP protocol v2 while Azure DevOps only uses v1.
+Any provider that's not directly supported is meant to use [pure git](https://grafana.com/docs/grafana-cloud/learn-and-build/as-code/git-sync/usage-limits/#the-pure-git-repository-type) which offers Git over HTTPS with no provider-specific logic. Seeing as there is no specific support for Azure DevOps, pure git seems like the obvious way out until you realize that pure git only supports Smart HTTP protocol v2 while Azure DevOps only uses v1.
 
 Fear not though, we will explore a neat solution to this dilemma.
 
 {% details TL;DR %}
 
-The 2 solutions to combine are [git-v2-azuredevops-proxy](https://artifacthub.io/packages/helm/git-v2-azuredevops-proxy/git-v2-azuredevops-proxy) and [Grafana Git Sync PR Preview](https://marketplace.visualstudio.com/items?itemName=hayone1.grafana-git-sync-preview).
+The 2 pieces of the puzzle are [git-v2-azuredevops-proxy](https://artifacthub.io/packages/helm/git-v2-azuredevops-proxy/git-v2-azuredevops-proxy) and [Grafana Git Sync PR Preview](https://marketplace.visualstudio.com/items?itemName=hayone1.grafana-git-sync-preview). If you're using Kubernetes, these are the steps summarized.
 
 1. Install the [proxy](https://artifacthub.io/packages/helm/git-v2-azuredevops-proxy/git-v2-azuredevops-proxy) with Helm next to Grafana, pointing it at your Azure DevOps repository.
-2. Whitelist the proxy's in-cluster address in grafana, and configure a pure git repository in grafana that points at this address.
+2. Whitelist the proxy's in-cluster address in Grafana, and configure a pure git repository in Grafana that points at this address.
 3. Install the [PR Preview extension](https://marketplace.visualstudio.com/items?itemName=hayone1.grafana-git-sync-preview) in Azure DevOps, and add its task to a pipeline that runs as build validation on your pull requests.
 
 {% enddetails %}
@@ -30,31 +29,30 @@ The 2 solutions to combine are [git-v2-azuredevops-proxy](https://artifacthub.io
 
 Azure DevOps Proxy ([git-v2-azuredevops-proxy](https://github.com/Dominik-esb/git-v2-azuredevops-proxy)) is a Smart HTTP server that translates protocol v1 into protocol v2 on behalf of Azure DevOps. It's the exact solution that Grafana needs for Git Sync to work. Let's explore how to set it up.
 
-> 💡 The examples in this post uses kubernetes but can also be implemented with docker-compose or just docker.
+> 💡 The examples in this post use Kubernetes but can also be implemented with docker-compose or just docker.
 
 ### Requirements
 
 - A Kubernetes cluster.
-- An Azure DevOps personal access token with **Code (Read & Write)** on the repository. Authentication can be done via Entra workload identity or client id/secret but I chose PAT for simplicity in this guide.
+- An Azure DevOps personal access token with **Code (Read & Write)** on the repository. Authentication can be done via Entra workload identity or client ID/secret, but I chose a PAT for simplicity in this guide.
 
 ### Great to have
 
 - A [Gateway API](https://gateway-api.sigs.k8s.io/) implementation, for Grafana's public hostname.
-- [cert-manager](https://cert-manager.io/) with API access to your domain's DNS, or any other way to get a trusted TLS certificate for Grafana's hostname. In this post, I used hetzner to manage the domain.
-- A CNI that enforces NetworkPolicies, such as Cilium, Calico.
-- [Crossplane](https://www.crossplane.io/) if you want to manage grafana with Infrastructure as Code(IaC).
+- [cert-manager](https://cert-manager.io/) with API access to your domain's DNS, or any other way to get a trusted TLS certificate for Grafana's hostname. In this post, I used Hetzner to manage the domain.
+- [Crossplane](https://www.crossplane.io/) if you want to manage Grafana with Infrastructure as Code (IaC).
 
 {% details Step 0: Routing and Certificate for Grafana %}
 
-Follow through with this section if you have a domain and want to setup your grafana instance to be accessible over https, otherwise, [skip to step 1](claude: link to step 1)
+Follow through with this section if you have a domain and want to set up your Grafana instance to be accessible over HTTPS; otherwise, [skip to step 1](#step-1-create-the-repository).
 
 ### Envoy Gateway
 
-Install Envoy Gateway Chart(or any gateway implementation of your choice).
+Install the Envoy Gateway chart (or any gateway implementation of your choice).
 
 ```sh
 # this chart also comes with the gateway api crd
-# but you may probably want to manage that separately.
+# but you probably want to manage that separately.
 helm install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
   --version v1.10.0 -n envoy-gateway-system --create-namespace --wait
 ```
@@ -79,22 +77,23 @@ kubectl apply -f gatewayclass.yaml
 
 ### Cert Manager
 
-#### Install cert manager.
+#### Install cert-manager
 
 ```sh
 helm repo add jetstack https://charts.jetstack.io
-helm upgrade --install cert-manager jetstack/cert-manager -n cert-manager \
-  --create-namespace --set crds.enabled=true --wait
+helm upgrade --install cert-manager jetstack/cert-manager \
+  -n cert-manager --create-namespace --set crds.enabled=true --wait
 ```
 
-#### Install Cluster issuer
+#### Install the cluster issuer
 
 The cluster issuer enables the issuing of signed TLS certificates across all namespaces in a cluster.
-This example uses Hetzner's [cert-manager webhook](https://github.com/hetzner/cert-manager-webhook-hetzner). cert-manager also supports many [default providers](https://cert-manager.io/docs/configuration/acme/dns01/#supported-dns01-providers) and many [webhook providers](https://github.com/topics/cert-manager-webhook).
+This example uses Hetzner's [cert-manager webhook](https://github.com/hetzner/cert-manager-webhook-hetzner). cert-manager also supports many [default providers](https://cert-manager.io/docs/configuration/acme/dns01/#supported-dns01-providers) and [webhook providers](https://github.com/topics/cert-manager-webhook).
 
 Create a read & write API token in the [Hetzner Console](https://console.hetzner.com/) (*your project > Security > API tokens*). A `ClusterIssuer` reads its Secrets from the `cert-manager` namespace, so store the token there, then install the webhook:
 
 ```sh
+# secret and webhook
 kubectl -n cert-manager create secret generic hetzner --from-literal=token='<your Hetzner API token>'
 
 helm repo add hcloud https://charts.hetzner.cloud
@@ -137,7 +136,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: public
-  namespace: grafana
+  namespace: envoy-gateway-system
 spec:
   gatewayClassName: envoy   # Envoy Gateway; use your own GatewayClass
   listeners:
@@ -147,13 +146,16 @@ spec:
       hostname: "*.example.com"
       tls:
         certificateRefs:
-          - name: public-tls
+          - name: public-tls   # the Certificate below, in the same namespace
+      allowedRoutes:
+        namespaces:
+          from: All   # allow all namespaces including grafana to use this gateway
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: public-tls
-  namespace: grafana
+  namespace: envoy-gateway-system
 spec:
   secretName: public-tls
   issuerRef:
@@ -163,14 +165,58 @@ spec:
     - "*.example.com"   # covers grafana.example.com and any later hostname
 ```
 
+```sh
+kubectl apply -f gateway.yaml
+
+# check Envoy Gateway readiness
+kubectl -n envoy-gateway-system wait gateway/public --for=condition=Programmed --timeout=5m
+# check certificate readiness; the DNS-01 check can take a few minutes
+kubectl -n envoy-gateway-system wait certificate/public-tls --for=condition=Ready --timeout=10m
+```
+
 {% enddetails %}
 
 
-### Step 1: Install the proxy
+### Step 1: Create the repository
 
-Store the PAT in a Secret and reference it in the helm chart.
+Git Sync needs a repository with at least one commit on the branch it syncs. The folder for the dashboards doesn't need to exist yet: Grafana creates it when you save your first dashboard in step 5.
+
+In Azure DevOps, open your project and go to **Repos**. Open the repository list at the top of the page and select **New repository**. Fill in:
+
+| Field | Value |
+|---|---|
+| Repository type | `Git` |
+| Repository name | `dashboards` |
+| Add a README | ticked, so that `main` has its first commit |
+
+Then select **Create**.
+
+{% details Or with the Azure CLI %}
+
+`az repos create` creates an empty repository, so push a first commit yourself:
 
 ```sh
+az repos create --org https://dev.azure.com/contoso --project Monitoring --name dashboards
+
+git clone https://dev.azure.com/contoso/Monitoring/_git/dashboards
+cd dashboards
+git switch -c main
+echo "# dashboards" > README.md
+git add README.md
+git commit -m "Add README"
+git push -u origin main
+```
+
+{% enddetails %}
+
+### Step 2: Install the proxy
+
+[Create a PAT](https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate) with the **Custom defined** scope **Code > Read & write**.<br>
+Store the PAT in a Secret and reference it in the Helm chart.
+
+```sh
+kubectl create namespace grafana
+
 kubectl -n grafana create secret generic azure-devops-pat --from-literal=AZURE_PAT='<your PAT>'
 ```
 
@@ -203,14 +249,14 @@ helm install git-proxy oci://ghcr.io/dominik-esb/charts/git-v2-azuredevops-proxy
   --version 2.2.0 -n grafana -f git-proxy-helm-values.yaml --wait
 ```
 
-> 💡 Don't forget that the chart also supports Microsoft Entra workload identity (`upstream.auth: entraWorkloadIdentity`) and client secrets (`entraClientSecret`). See the [chart's README](https://artifacthub.io/packages/helm/git-v2-azuredevops-proxy/git-v2-azuredevops-proxy).
+> 💡 In production, you should probably use Microsoft Entra workload identity (`upstream.auth: entraWorkloadIdentity`) or client id/secrets (`entraClientSecret`). See the [chart's README](https://artifacthub.io/packages/helm/git-v2-azuredevops-proxy/git-v2-azuredevops-proxy).
 
-### Step 2: Install Grafana
+### Step 3: Install Grafana
 
-Create the grafana admin secret and reference it in the helm chart. Git Sync is on by default in Grafana 13.
+Create the Grafana admin secret and reference it in the Helm chart. Git Sync is on by default in Grafana 13.
 
 ```sh
-# Added a `credentials` key, so that Crossplane can authenticate. See Step 3
+# Added a `credentials` key, so that Crossplane can authenticate. See Step 3.1
 PASSWORD='<a strong password>'
 kubectl -n grafana create secret generic grafana-admin \
   --from-literal=admin-user=admin \
@@ -224,12 +270,13 @@ admin:
   # the Secret has the keys admin-user and admin-password, as created above
   existingSecret: grafana-admin
 
-# only needed to enable url access to grafana itself
+# only needed to enable URL access to Grafana itself
 route:
   main:
     enabled: true
     parentRefs:
       - name: public
+        namespace: envoy-gateway-system
         sectionName: https
     hostnames:
       - grafana.example.com
@@ -252,11 +299,11 @@ helm repo add grafana-community https://grafana-community.github.io/helm-charts
 helm install grafana grafana-community/grafana --version 14.5.0 -n grafana -f grafana-helm-values.yaml --wait
 ```
 
-> 🔒 With `allow_insecure`, Git traffic between Grafana and the proxy crosses the pod network unencrypted, and the setting applies to every Git Sync repository in this Grafana, including ones with real tokens. It's good practice to run a CNI that encrypts traffic between pods anyway, such as Cilium or Calico with WireGuard, or a service mesh with mTLS. Then nothing in the cluster travels in cleartext. If you'd rather keep `allow_insecure` off, the bonus section at the end show how to give the proxy its own HTTPS certificate.
+> 🔒 With `allow_insecure`, Git traffic between Grafana and the proxy crosses the pod network unencrypted. It's good practice to run a container network interface (CNI) that encrypts traffic between pods, such as Cilium, Calico with WireGuard, or a service mesh with mTLS. Then nothing in the cluster travels in cleartext. If you'd rather keep `allow_insecure` off, the bonus section at the end shows how to give the proxy its own HTTPS certificate.
 
-{% Step 2.1: Install Crossplane and Grafana Provider %}
+{% details Step 3.1: Install Crossplane for IaC %}
 
-If you want to manage grafana as code then install crossplane and setup the grafana provider.
+If you want to manage Grafana as code, then install Crossplane and set up the Grafana provider.
 
 ```sh
 helm repo add crossplane-stable https://charts.crossplane.io/stable
@@ -278,7 +325,7 @@ kubectl apply -f provider.yaml
 kubectl wait provider.pkg.crossplane.io/provider-grafana --for=condition=Healthy --timeout=10m
 ```
 
-After the provider is ready, configure it to connect to grafana.
+After the provider is ready, configure it to connect to Grafana.
 
 ```yaml
 # providerconfig.yaml
@@ -294,18 +341,15 @@ spec:
     secretRef:
       name: grafana-admin
       namespace: grafana
-      # `credentials` key of the `grafana-admin` Secret from step 2:
+      # `credentials` key of the `grafana-admin` Secret from step 3:
       key: credentials
 ```
 
-> 💡 The `credentials` key also accepts a service account token instead of `user:password`. You can create the service account from the UI under *Administration > Users and access > Service accounts* with the **Admin** role, add a token, and use `{"auth": "<token>"}` as the `credentials` value.
-
+> 💡 The `credentials` key also accepts a service account token instead of `user:password`. You can create the service account from the Grafana UI under *Administration > Users and access > Service accounts* with the **Admin** role, create/copy a token, and use `{"auth": "<token>"}` as the `credentials` secret value instead.
 
 {% enddetails %}
 
-### Step 3: Connect Git Sync to the proxy
-
-{% From Grafana UI %}
+### Step 4: Connect Git Sync to the Azure DevOps proxy
 
 In Grafana, go to **Administration > Provisioning**, configure Git Sync with the **Pure Git** type, and fill in:
 
@@ -317,9 +361,9 @@ In Grafana, go to **Administration > Provisioning**, configure Git Sync with the
 | Username | `git`. Required field but ignored in this example (proxyAuth: none). |
 | Token | `unused`. Required field but ignored in this example (proxyAuth: none). |
 
-{% enddetails %}
+{% details As IaC %}
 
-{% As IaC %}
+You can place this file in the same repo created earlier.
 
 ```yaml
 # grafana/repositories/dashboards.yaml
@@ -356,40 +400,61 @@ spec:
 
 ```sh
 kubectl apply -f providerconfig.yaml -f grafana/repositories/dashboards.yaml
-# Check that that SYNCED and READY is True.
+# Check that SYNCED and READY are True.
 kubectl -n grafana get repositoryv0alpha1.oss.grafana.m.crossplane.io
 ```
 
+> 💡 You can also skip Crossplane and apply the repository straight to Grafana. It's a Grafana resource of its own, `kind: Repository` with `apiVersion: provisioning.grafana.app/v0alpha1`, with the same `spec` and `secure` fields as `forProvider` above. Push the manifest with [gcx](https://github.com/grafana/gcx) (`gcx resources push --path <folder>`). Grafana's [Git Sync as code guide](https://grafana.com/docs/grafana/latest/as-code/git-sync/git-sync-setup/set-up-code/) has a full example for a GitHub repository.
+
 {% enddetails %}
 
+Within a minute the repository should turn healthy, and a **Dashboards** folder for it shows up under *Dashboards*. It's empty, because the repository has no dashboards yet.
 
+### Step 5: Save your first dashboard to the repository
 
-Within a minute the repository should turn healthy and the dashboards under `dashboards/` show up in a Grafana folder. Edit one in Grafana and save it: the commit lands in Azure DevOps, with your Grafana user as the author.
+Open the **Dashboards** folder, select **Create dashboard** and create the dashboard as you please:
+
+![The empty Dashboards folder that Git Sync created, with a Create dashboard button.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/screenshots/empty-folder.png)
+
+In this example, we use Grafana's built-in TestData data source.
+
+![The panel editor with a Time series panel titled Requests per second, drawing data from the TestData data source.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/screenshots/new-panel.png)
+
+Select **Save**. The folder belongs to the repository, so the save drawer will ask where to put the file in Git:
+
+| Field | Value |
+|---|---|
+| Title | `Service health` |
+| Branch | `main`. Type a new branch name instead to save to a branch for a pull request. |
+| Repository folder | `platform`. A folder inside `dashboards/`; Grafana creates it. |
+| Filename | `service-health.yaml`. Use `.json` if you prefer JSON. |
+| Comment | `Add the Service health dashboard`. This is the commit message. |
+
+![The Save dashboard drawer with the title Service health, branch main, repository folder platform, filename service-health.yaml and a commit comment.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/screenshots/save-dashboard.png)
+
+Select **Save**. Grafana commits the dashboard through the proxy with your Grafana user as the author. In this example, Grafana also commits `dashboards/platform/_folder.json`, which holds the `platform` folder's name and ID.
+
+![The saved Service health dashboard with its Requests per second and Error rate panels, inside the platform folder of the Dashboards folder.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/screenshots/saved-dashboard.png)
+
+From now on, it works both ways: edit the dashboard in Grafana and save it for a new commit, or change the file in Azure DevOps and Git Sync updates the dashboard in Grafana.
 
 > ⏱ Changes pushed to Azure DevOps reach Grafana after up to `syncInterval` (the proxy) plus `intervalSeconds` (Git Sync).
 
-## Combining it with Grafana Git Sync PR Preview
+## Implementing Grafana Git Sync PR Preview
 
-The proxy makes Git Sync work, but on GitHub, Git Sync does one more thing: it comments on every pull request with links to view each changed dashboard as it is now, and as it will look after the merge. Azure DevOps reviewers get none of that. They only see a wall of JSON or YAML.
-
-[Grafana Git Sync PR Preview](https://marketplace.visualstudio.com/items?itemName=hayone1.grafana-git-sync-preview) is an Azure Pipelines extension that brings that comment to Azure Repos. Its task diffs the pull request, finds the dashboards under the folders Git Sync watches, and posts (or updates) one comment with the links. The preview links open Grafana's own preview page, which reads the pull request branch through the proxy. Nothing is saved to Grafana.
+[Grafana Git Sync PR Preview](https://marketplace.visualstudio.com/items?itemName=hayone1.grafana-git-sync-preview) is an Azure Pipelines extension that brings the "pull request comments with dashboard preview" feature into Azure DevOps. A preview link opens the Grafana preview page that matches the pull request branch.
 
 ### Step 1: Install the extension
 
 Install [Grafana Git Sync PR Preview](https://marketplace.visualstudio.com/items?itemName=hayone1.grafana-git-sync-preview) in your Azure DevOps organization.
 
-The task comments with the pipeline's own token, so it needs no PAT. Give the project's build service **Contribute to pull requests** on the repository instead: *Project settings > Repositories > dashboards > Security > `<project>` Build Service*.
+Give the project's build service "**Contribute to pull requests**" permission on the repository:<br>
+*Project settings > Repositories > dashboards > Security > `<project>` Build Service*.<br>
+This is the only permission the task needs.
 
 ### Step 2: Add the pipeline
 
-With the repository definition from step 3 committed, the repository looks like this:
-
-```text
-dashboards/
-  platform/service-health.yaml
-grafana/repositories/dashboards.yaml
-azure-pipelines.yml
-```
+In the Azure DevOps repo, add an Azure Pipelines file with the `GrafanaGitSyncPreview` task:
 
 ```yaml
 # azure-pipelines.yml
@@ -405,16 +470,68 @@ steps:
   - task: GrafanaGitSyncPreview@1
     inputs:
       grafanaUrl: https://grafana.example.com
+      repositorySource: inline
+      # <folder path in this repo>=<Git Sync repository name in Grafana>, one per line
+      repositories: |
+        dashboards=dashboards
+```
+
+The repo's structure should now look like this:
+
+```text
+dashboards/
+  platform/_folder.json
+  platform/service-health.yaml
+azure-pipelines.yml # we just added this
+```
+
+{% details Or read the Crossplane repository file %}
+
+If you went with the As IaC option (`RepositoryV0Alpha1.oss.grafana.m.crossplane.io` or `Repository.provisioning.grafana.app`) in step 4, the task can read the mapping directly from it using the `repositoriesFile` key:
+
+```yaml
+  - task: GrafanaGitSyncPreview@1
+    inputs:
+      grafanaUrl: https://grafana.example.com
       repositoriesFile: grafana/repositories/*.yaml
 ```
 
-The task reads the same `RepositoryV0Alpha1` file as Crossplane: the folder from `spec.git.path`, and the Grafana repository name from `metadata.uid`. Its links always match what Git Sync syncs. If you'd rather not commit that file, map folders to Grafana repository names inline with `repositorySource: inline` and `repositories: dashboards=dashboards`.
+It takes the folder from `spec.git.path`, the Grafana repository name from `metadata.uid`, and the synced branch from `spec.git.branch`. This approach is more aligned with the single source of truth pattern.
 
-Create a pipeline from this file, then add it as a **build validation** policy on `main` (*Project settings > Repositories > dashboards > Policies > main*). Azure Repos ignores the YAML `pr:` trigger, so the policy is what runs it on every pull request.
+{% enddetails %}
+
+In Azure DevOps, create a pipeline from this file, then add it as a **build validation** policy on `main` (*Project settings > Repositories > dashboards > Policies > main*). Azure Repos ignores the YAML `pr:` trigger, so the policy is what runs it on every pull request.
+
+{% details Or with the Azure CLI %}
+
+Push `azure-pipelines.yml` to `main` first, then create the pipeline and the policy:
+
+```sh
+ORG=https://dev.azure.com/contoso
+PROJECT=Monitoring
+
+PIPELINE_ID=$(az pipelines create --org $ORG --project $PROJECT \
+  --name dashboards-preview --repository dashboards --repository-type tfsgit \
+  --branch main --yml-path azure-pipelines.yml --skip-first-run true \
+  --query id -o tsv)
+
+REPO_ID=$(az repos show --org $ORG --project $PROJECT --repository dashboards --query id -o tsv)
+
+az repos policy build create --org $ORG --project $PROJECT \
+  --repository-id $REPO_ID --branch main \
+  --build-definition-id $PIPELINE_ID --display-name "Grafana dashboard previews" \
+  --blocking true --enabled true \
+  --manual-queue-only false --queue-on-source-update-only false --valid-duration 0
+```
+
+`--blocking true` makes the run a required check, so a pull request with a broken dashboard can't complete. `--valid-duration 0` keeps a successful run valid until the next push.
+
+{% enddetails %}
 
 ### Step 3: Open a pull request
 
-Change a dashboard, add another, and open a pull request into `main`. The build validation runs, and the task posts this comment:
+Change a dashboard in the UI or via code and push/save it to a branch.<br>
+Open a pull request into `main`. Watch the build validation run. After it's done, a comment will appear on the PR similar to this:
 
 > 📊 **Grafana dashboard changes in this pull request**
 >
@@ -423,27 +540,27 @@ Change a dashboard, add another, and open a pull request into `main`. The build 
 > | **Service health**<br>`dashboards/platform/service-health.yaml` | modified | current · preview |
 > | **Checkout funnel**<br>`dashboards/shop/checkout-funnel.yaml` | added | preview |
 >
-> Previews render `dashboards/p95-latency` without saving anything to Grafana. A new push can take a minute to reach the preview.
+> Previews render `<branch>` without saving anything to Grafana. A new push can take a minute to reach the preview.
 
 **current** opens the live dashboard. **preview** opens the dashboard from the pull request branch, with a button that leads back to the pull request:
 
-![Grafana preview of the Service health dashboard from the pull request branch. The new p95 latency panel shows under the existing Requests per second and Error rate panels, and a banner offers View saved version and View pull request in repository.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/screenshots/grafana-gitsync-on-azure-devops-preview-modified.png)
+![Grafana preview of the Service health dashboard from the pull request branch. The new p95 latency panel shows under the existing Requests per second and Error rate panels, and a banner offers View saved version and View pull request in repository.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/screenshots/preview-modified.png)
 
 A dashboard that only exists on the branch gets a preview too:
 
-![Grafana preview of the new Checkout funnel dashboard, with Orders, Carts and Payments stats above a Conversion chart, and a banner saying the resource is loaded from the branch with a View pull request in repository button.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/screenshots/grafana-gitsync-on-azure-devops-preview-added.png)
+![Grafana preview of the new Checkout funnel dashboard, with Orders, Carts and Payments stats above a Conversion chart, and a banner saying the resource is loaded from the branch with a View pull request in repository button.](https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/grafana-gitsync-on-azure-devops/screenshots/preview-added.png)
 
-Every new push updates the same comment instead of adding another. A dashboard that doesn't parse is listed under a warning, and the run fails, so a broken file never reaches `main`.
+> 🌿 You can also run the pipeline on any branch. The task then lists every dashboard on that branch, with preview links, on the run's summary page.
 
-This works both ways. A change made in Grafana with the `branch` workflow is pushed through the proxy to a new branch in Azure DevOps. Open a pull request from it, and reviewers get the same links before anything reaches `main`.
+## Wrapping up
 
-> 🌿 No pull request yet? Run the same pipeline on any branch. The task then lists every dashboard on that branch, with preview links, on the run's summary page.
+Azure DevOps may not be on Grafana's official list of supported providers, but with the azuredevops-proxy and git-sync-preview, it gets the Git Sync experience. Both projects are open source, so if you would like any feature added, issues and pull requests are your friends.
 
-## Bonus: HTTPS inside the cluster
+{% details Bonus: HTTPS inside the cluster %}
 
-`allow_insecure` exists because Let's Encrypt can't issue a certificate for `*.svc.cluster.local`. Your own certificate authority can, though. cert-manager can run one, the proxy can serve HTTPS with its certificate, and Grafana only has to trust that authority.
+If your cluster network does not come with encryption and you don't want to use `allow_insecure` in the Grafana setup, use an internal certificate in the cluster.
 
-First the authority: a self-signed issuer creates the root certificate, and a CA issuer signs certificates with it. Then a certificate for the proxy's Service:
+You'll need a **self-signed issuer**, a **root certificate**, a **CA issuer** and the **proxy's certificate**:
 
 ```yaml
 # internal-ca.yaml
@@ -498,16 +615,14 @@ kubectl apply -f internal-ca.yaml
 kubectl -n grafana wait certificate/git-proxy-internal-tls --for=condition=Ready
 ```
 
-> 💡 A wildcard only covers one DNS label. `*.svc.cluster.local` matches `x.svc.cluster.local`, but not a Service, whose name is `<service>.<namespace>.svc.cluster.local`. If you want one certificate for every Service in a namespace, use `*.grafana.svc.cluster.local`.
-
-The certificate's Secret holds `tls.crt` and `tls.key` for the proxy, and `ca.crt`, the authority's certificate, for whoever needs to trust it. Add the Secret to `git-proxy-values.yaml`, and the proxy serves HTTPS on its Service's port `8443`:
+The certificate creates a secret that holds `tls.crt` and `tls.key` for the proxy, and `ca.crt`, for Grafana to trust it. Add the Secret to `git-proxy-helm-values.yaml`. **This will make the proxy change its service to its HTTPS port `8443`**:
 
 ```yaml
 tls:
   existingSecret: git-proxy-internal-tls
 ```
 
-In `grafana-values.yaml`, turn `allow_insecure` off and hand Grafana only `ca.crt` from that Secret, not the proxy's private key. `SSL_CERT_DIR` adds that folder to the certificates Grafana trusts:
+In `grafana-helm-values.yaml`, turn `allow_insecure` off and give Grafana the `ca.crt` from that Secret:
 
 ```yaml
 grafana.ini:
@@ -530,11 +645,15 @@ env:
 
 ```sh
 helm upgrade git-proxy oci://ghcr.io/dominik-esb/charts/git-v2-azuredevops-proxy \
-  --version 2.2.0 -n grafana -f git-proxy-values.yaml --wait
-helm upgrade grafana grafana-community/grafana --version 14.5.0 -n grafana -f grafana-values.yaml --wait
+  --version 2.2.0 -n grafana -f git-proxy-helm-values.yaml --wait
+helm upgrade grafana grafana-community/grafana --version 14.5.0 -n grafana -f grafana-helm-values.yaml --wait
 ```
 
-Finally, point the repository at the HTTPS port. Grafana asks for the token again whenever the URL changes, so increase `secureVersion` in the same edit:
+Finally, point the repository at the HTTPS port. In Grafana, open the repository under **Administration > Provisioning** and change the URL to `https://git-proxy-git-v2-azuredevops-proxy.grafana.svc.cluster.local:8443/dashboards.git`. Grafana asks for the token again whenever the URL changes, so enter `unused` again.
+
+#### As IaC
+
+Change the URL and bump `secureVersion` in the same edit:
 
 ```yaml
       git:
@@ -543,10 +662,8 @@ Finally, point the repository at the HTTPS port. Grafana asks for the token agai
     secureVersion: 2
 ```
 
-Without the new `secureVersion`, Crossplane reports `a new token is required when changing the repository URL`, and Grafana keeps the old URL.
+Without bumping the `secureVersion` field, Crossplane reports `a new token is required when changing the repository URL`, and Grafana keeps the old URL.
 
-## Wrapping up
-
-Azure DevOps may not be on Grafana's list of supported providers, but with a small proxy next to Grafana and one pipeline task, it gets the full Git Sync experience: two-way sync, and pull requests where reviewers see dashboards instead of JSON. Both projects are open source, so if you hit a rough edge, issues and pull requests are welcome.
+{% enddetails %}
 
 *Originally published at [codejourney.io](https://codejourney.io/blog/grafana-gitsync-on-azure-devops).*
