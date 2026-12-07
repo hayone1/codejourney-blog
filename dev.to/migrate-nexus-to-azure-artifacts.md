@@ -1,6 +1,6 @@
 ---
 title: Migrate Nexus to Azure Artifacts
-published: false
+published: true
 description: 'Move pypi, npm, nuget and maven2 packages from Sonatype Nexus 2 or 3 to Azure Artifacts, with filters and safe re-runs.'
 tags: 'azuredevops, devops, python, migration'
 cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/migrate-nexus-to-azure-artifacts/cover/cover.png'
