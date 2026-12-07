@@ -1,10 +1,11 @@
 ---
 title: Migrate Nexus to Azure Artifacts
 published: false
-description: Move pypi, npm, nuget and maven2 packages from Sonatype Nexus 2 or 3 to Azure Artifacts, with filters and safe re-runs.
+description: 'Move pypi, npm, nuget and maven2 packages from Sonatype Nexus 2 or 3 to Azure Artifacts, with filters and safe re-runs.'
 tags: 'azuredevops, devops, python, migration'
 cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/migrate-nexus-to-azure-artifacts/cover/cover.png'
 canonical_url: 'https://codejourney.io/blog/migrate-nexus-to-azure-artifacts'
+id: 5207992
 ---
 
 A while back I was given a project to move all our artifacts out of Sonatype Nexus into Azure Artifacts. This included python, node, dotnet and maven/gradle artifacts. Moving the docker images was another project entirely. I didn't find any comprehensive solution online and this was pre-AI adoption for us. So I built a cli solution and called it [nexus-azure-migrate](https://github.com/hayone1/nexus-azure-migrate).<br>
