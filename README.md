@@ -50,12 +50,15 @@ A post refers to an image by its path from the site root, for example `/images/<
 
 The folder `coderlegion/` holds a copy of each post for [CoderLegion](https://coderlegion.com), with the same file name as the post. Nuxt Content does not read it, and no workflow publishes it: you post each copy by hand. The copies follow the [CoderLegion guest blog checklist](https://coderlegion.com/guest-blog-checklists).
 
-To post a copy:
+A copy has no front matter, because CoderLegion shows a pasted front matter as text. Paste the whole file into the editor, and fill in the form with the values below. The source URL marks the post as published first on codejourney.io.
 
-1. Copy the fields of the front matter into the CoderLegion form: `title`, `tags`, the cover image and `canonical_url` (the "source URL" field, which marks the post as published first on codejourney.io).
-2. Paste only the text below the second `---` into the editor. CoderLegion shows a pasted front matter as text.
-3. Upload the cover from `public/images/<slug>/cover/cover-coderlegion.png`. CoderLegion wants 1000x420 pixels, JPG or PNG.
-4. Preview the post before you submit it, and check the tables and the boxes.
+| File | Title | Tags | Source URL |
+|------|-------|------|------------|
+| `affordable-kubernetes-the-best-options.md` | Affordable Kubernetes: The best options | kubernetes, devops, terraform, linux | https://codejourney.io/blog/affordable-kubernetes-the-best-options |
+| `grafana-gitsync-on-azure-devops.md` | Grafana GitSync on Azure DevOps | azuredevops, monitoring, observability, kubernetes | https://codejourney.io/blog/grafana-gitsync-on-azure-devops |
+| `migrate-nexus-to-azure-artifacts.md` | Migrate Nexus to Azure Artifacts | azuredevops, devops, python, migration | https://codejourney.io/blog/migrate-nexus-to-azure-artifacts |
+
+Upload the cover from `public/images/<slug>/cover/cover-coderlegion.png` (1000x420 pixels; CoderLegion wants JPG or PNG). Preview the post before you submit it.
 
 How a CoderLegion copy differs from the dev.to copy:
 

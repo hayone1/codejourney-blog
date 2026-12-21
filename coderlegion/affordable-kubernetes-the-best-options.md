@@ -1,11 +1,3 @@
----
-title: 'Affordable Kubernetes: The best options'
-description: 'Highlighting some of the cheapest reliable options for deploying and running Kubernetes.'
-tags: 'kubernetes, devops, terraform, linux'
-cover_image: 'https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/affordable-kubernetes-the-best-options/cover/cover-coderlegion.png'
-canonical_url: 'https://codejourney.io/blog/affordable-kubernetes-the-best-options'
----
-
 Kubernetes brought democracy to the cloud somewhat. Anyone in the community can suggest a feature by writing a [Kubernetes Enhancement Proposal (KEP)](https://www.kubernetes.dev/resources/keps/). You can deploy a cluster on several clouds and choose how agnostic or locked-in you become.
 That's great, but it's still the cloud, and the cloud is still expensive. This may be discouraging to someone who's trying to learn Kubernetes for real, or a startup that just wants an affordable test environment. The good news is that there are several affordable options to stand up a functional and secure k8s cluster.
 
