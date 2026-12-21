@@ -50,8 +50,8 @@ Follow through with this section if you have a domain and want to set up your Gr
 Install the Envoy Gateway chart (or any gateway implementation of your choice).
 
 ```sh
-# this chart also comes with the gateway api crd
-# but you probably want to manage that separately.
+ # this chart also comes with the gateway api crd
+ # but you probably want to manage that separately.
 helm install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
   --version v1.10.0 -n envoy-gateway-system --create-namespace --wait
 ```
@@ -59,7 +59,7 @@ helm install envoy-gateway oci://docker.io/envoyproxy/gateway-helm \
 Create the `GatewayClass` that Gateways use to pick Envoy Gateway:
 
 ```yaml
-# gatewayclass.yaml
+ # gatewayclass.yaml
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
@@ -93,7 +93,7 @@ This example uses Hetzner's [cert-manager webhook](https://github.com/hetzner/ce
 Create a read & write API token in the [Hetzner Console](https://console.hetzner.com/) (*your project > Security > API tokens*). A `ClusterIssuer` reads its Secrets from the `cert-manager` namespace, so store the token there, then install the webhook:
 
 ```sh
-# secret and webhook
+ # secret and webhook
 kubectl -n cert-manager create secret generic hetzner --from-literal=token='<your Hetzner API token>'
 
 helm repo add hcloud https://charts.hetzner.cloud
@@ -101,7 +101,7 @@ helm install cert-manager-webhook-hetzner hcloud/cert-manager-webhook-hetzner --
 ```
 
 ```yaml
-# cluster-issuer.yaml
+ # cluster-issuer.yaml
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
@@ -131,7 +131,7 @@ kubectl apply -f cluster-issuer.yaml
 ### Step 0.4: Install the Gateway and the TLS certificate
 
 ```yaml
-# gateway.yaml
+ # gateway.yaml
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -168,9 +168,9 @@ spec:
 ```sh
 kubectl apply -f gateway.yaml
 
-# check Envoy Gateway readiness
+ # check Envoy Gateway readiness
 kubectl -n envoy-gateway-system wait gateway/public --for=condition=Programmed --timeout=5m
-# check certificate readiness; the DNS-01 check can take a few minutes
+ # check certificate readiness; the DNS-01 check can take a few minutes
 kubectl -n envoy-gateway-system wait certificate/public-tls --for=condition=Ready --timeout=10m
 ```
 
@@ -216,7 +216,7 @@ kubectl -n grafana create secret generic azure-devops-pat --from-literal=AZURE_P
 ```
 
 ```yaml
-# git-proxy-helm-values.yaml
+ # git-proxy-helm-values.yaml
 repos:
   # limit it to the specific dashboard repos
   - https://dev.azure.com/contoso/Monitoring/_git/dashboards # use your own repos
@@ -226,7 +226,7 @@ upstream:
   pat:
     existingSecret: azure-devops-pat   # key AZURE_PAT
 
-# Skipping proxyAuth because the network policy below is safe enough.
+ # Skipping proxyAuth because the network policy below is safe enough.
 proxyAuth: none
 
 syncInterval: 30   # seconds between fetches from Azure DevOps
@@ -254,7 +254,7 @@ helm install git-proxy oci://ghcr.io/dominik-esb/charts/git-v2-azuredevops-proxy
 Create the Grafana admin secret and reference it in the Helm chart. Git Sync is on by default in Grafana 13.
 
 ```sh
-# Added a `credentials` key, so that Crossplane can authenticate. See Step 3.1
+ # Added a `credentials` key, so that Crossplane can authenticate. See Step 3.1
 PASSWORD='<a strong password>'
 kubectl -n grafana create secret generic grafana-admin \
   --from-literal=admin-user=admin \
@@ -263,12 +263,12 @@ kubectl -n grafana create secret generic grafana-admin \
 ```
 
 ```yaml
-# grafana-helm-values.yaml
+ # grafana-helm-values.yaml
 admin:
   # the Secret has the keys admin-user and admin-password, as created above
   existingSecret: grafana-admin
 
-# only needed to enable URL access to Grafana itself
+ # only needed to enable URL access to Grafana itself
 route:
   main:
     enabled: true
@@ -312,7 +312,7 @@ helm install crossplane crossplane-stable/crossplane --version 2.5.0 -n crosspla
 ```
 
 ```yaml
-# provider.yaml
+ # provider.yaml
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
@@ -329,7 +329,7 @@ kubectl wait provider.pkg.crossplane.io/provider-grafana --for=condition=Healthy
 After the provider is ready, configure it to connect to Grafana.
 
 ```yaml
-# providerconfig.yaml
+ # providerconfig.yaml
 apiVersion: grafana.m.crossplane.io/v1beta1
 kind: ProviderConfig
 metadata:
@@ -368,7 +368,7 @@ In Grafana, go to **Administration > Provisioning**, configure Git Sync with the
 You can place this file in the same repo created earlier.
 
 ```yaml
-# grafana/repositories/dashboards.yaml
+ # grafana/repositories/dashboards.yaml
 apiVersion: oss.grafana.m.crossplane.io/v1alpha1
 kind: RepositoryV0Alpha1
 metadata:
@@ -402,7 +402,7 @@ spec:
 
 ```sh
 kubectl apply -f providerconfig.yaml -f grafana/repositories/dashboards.yaml
-# Check that SYNCED and READY are True.
+ # Check that SYNCED and READY are True.
 kubectl -n grafana get repositoryv0alpha1.oss.grafana.m.crossplane.io
 ```
 
@@ -463,7 +463,7 @@ This is the only permission the task needs.
 In the Azure DevOps repo, add an Azure Pipelines file with the `GrafanaGitSyncPreview` task:
 
 ```yaml
-# azure-pipelines.yml
+ # azure-pipelines.yml
 trigger: none
 
 pool:
@@ -542,10 +542,7 @@ Open a pull request into `main`. Watch the build validation run. After it's done
 > | **Service health**<br>`dashboards/platform/service-health.yaml` | modified | current · preview |
 > | **Checkout funnel**<br>`dashboards/shop/checkout-funnel.yaml` | added | preview |
 >
-<div class="div-blue">
-<span class="alert-header">Note:</span>
-<span class="alert-body">Previews render <code>&lt;branch&gt;</code> without saving anything to Grafana. A new push can take a minute to reach the preview.</span>
-</div>
+> Previews render `<branch>` without saving anything to Grafana. A new push can take a minute to reach the preview.
 
 **current** opens the live dashboard. **preview** opens the dashboard from the pull request branch, with a button that leads back to the pull request:
 
@@ -567,7 +564,7 @@ If your cluster network does not come with encryption and you don't want to use 
 You'll need a **self-signed issuer**, a **root certificate**, a **CA issuer** and the **proxy's certificate**:
 
 ```yaml
-# internal-ca.yaml
+ # internal-ca.yaml
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:

@@ -62,6 +62,7 @@ How a CoderLegion copy differs from the dev.to copy:
 - No `<details>` or `{% details %}`: CoderLegion does not document either, so collapsed parts became normal headings.
 - Boxes are CoderLegion "markdown divs": `div-green` (Tip), `div-blue` (Note), `div-red` (Caution). Markdown is not read inside a div, so the text in a box uses HTML (`<code>`, `<a>`, `<strong>`).
 - Only `##` and `###` headings, with words a reader would search for.
+- In a code block, a comment line starts with a space (` # comment`). CoderLegion turns every line that starts with `# ` into an `<h2>` heading, even inside a code block.
 - Each outside link appears once.
 - The conclusion has 6 to 8 lines with the key terms in bold.
 - Image URLs point at `https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/...`, like the dev.to copy, and use the PNG copies of the diagrams.

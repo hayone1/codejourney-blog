@@ -53,7 +53,7 @@ The nexus-azure-migrate cli has pretty good filter support, which we'll look int
 
 ```sh
 uv tool install nexus-azure-migrate
-# or
+ # or
 pipx install nexus-azure-migrate
 
 nexus-azure-migrate --help
@@ -90,7 +90,7 @@ Then [create a PAT](https://learn.microsoft.com/en-us/azure/devops/organizations
 The CLI reads its settings from environment variables. You can create a `.env` file for this. For `*_REPOSITORY_URL`, you only need to set the URL for the format(s) you plan to migrate:
 
 ```sh
-# .env
+ # .env
 NEXUS_URL='https://nexus.example.com'
 NEXUS_USERNAME='migration'
 NEXUS_PASSWORD='<Nexus password>'
@@ -98,13 +98,13 @@ NEXUS_PASSWORD='<Nexus password>'
 AZURE_USERNAME='contoso'            # with a PAT, any value works
 AZURE_PASSWORD='<your PAT>'
 
-# python
+ # python
 PYPI_REPOSITORY_URL='https://pkgs.dev.azure.com/contoso/Platform/_packaging/migrated/pypi/upload/'
-# maven
+ # maven
 MAVEN2_REPOSITORY_URL='https://pkgs.dev.azure.com/contoso/Platform/_packaging/migrated/maven/v1'
-# npm: no https:// and no /registry/
+ # npm: no https:// and no /registry/
 NPM_REPOSITORY_URL='pkgs.dev.azure.com/contoso/Platform/_packaging/migrated/npm'
-# nuget
+ # nuget
 NUGET_REPOSITORY_URL='https://pkgs.dev.azure.com/contoso/Platform/_packaging/migrated/nuget/v3/index.json'
 ```
 
@@ -139,7 +139,7 @@ As of writing this, the following filter flags are supported:
 The filters also combine. For example, this command downloads only the wheels of version 2.0.0 or newer:
 
 ```sh
-# you can find a lot more examples in the project's repo.
+ # you can find a lot more examples in the project's repo.
 uv run --env-file .env nexus-azure-migrate migrate -f pypi -n '\.whl$' -s '>=2.0.0' -a download
 ```
 
@@ -177,7 +177,7 @@ Use `-d` to change the default folder. A file that is still downloading has a `.
 When you're satisfied with the download folder's content, you can run the upload command. If the download folder has more packages than what you want to upload, you can similarly apply filters to the upload command to select only what you need.
 
 ```sh
-# -a upload means upload only
+ # -a upload means upload only
 uv run --env-file .env nexus-azure-migrate migrate -f '(pypi|npm|nuget|maven2)' -a upload
 ```
 
@@ -223,7 +223,7 @@ cd nexus-azure-migrate
 docker compose up -d --wait
 uv run python tests/integration/seed_nexus.py
 
-# Nexus 3 runs at http://localhost:8081 (admin / admin123)
+ # Nexus 3 runs at http://localhost:8081 (admin / admin123)
 NEXUS_URL=http://localhost:8081 NEXUS_PASSWORD=admin123 \
   uv run nexus-azure-migrate migrate -f '(pypi|npm|nuget|maven2)' -r hosted -a download
 ```
@@ -237,15 +237,15 @@ For the upload side, create a throwaway feed and point the `*_REPOSITORY_URL` va
 The repository is also a plugin for AI coding agents. The plugin adds a `nexus-azure-migrate` skill that knows how to configure, filter, run and resume a migration:
 
 ```sh
-# Claude Code
+ # Claude Code
 /plugin marketplace add hayone1/nexus-azure-migrate
 /plugin install nexus-azure-migrate@nexus-azure-migrate
 
-# Codex
+ # Codex
 codex plugin marketplace add hayone1/nexus-azure-migrate
 codex plugin add nexus-azure-migrate@nexus-azure-migrate
 
-# Gemini CLI
+ # Gemini CLI
 gemini extensions install https://github.com/hayone1/nexus-azure-migrate
 ```
 
