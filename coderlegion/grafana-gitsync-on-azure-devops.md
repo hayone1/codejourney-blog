@@ -539,8 +539,8 @@ Open a pull request into `main`. Watch the build validation run. After it's done
 >
 > | Dashboard | Change | Links |
 > |---|---|---|
-> | **Service health**<br>`dashboards/platform/service-health.yaml` | modified | current · preview |
-> | **Checkout funnel**<br>`dashboards/shop/checkout-funnel.yaml` | added | preview |
+> | <strong>Service health</strong><br><code>dashboards/platform/service-health.yaml</code> | modified | current · preview |
+> | <strong>Checkout funnel</strong><br><code>dashboards/shop/checkout-funnel.yaml</code> | added | preview |
 >
 > Previews render `<branch>` without saving anything to Grafana. A new push can take a minute to reach the preview.
 
