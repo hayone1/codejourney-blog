@@ -45,3 +45,23 @@ A post refers to an image by its path from the site root, for example `/images/<
 
 1. **Git:** merge to `main`. The site rebuilds and pulls the new content.
 2. **Nuxt Studio:** edit visually at `https://<site>/_studio`. Studio commits to the `studio` branch, and the `studio-pr` workflow opens (or updates) a pull request into `main`.
+
+## CoderLegion copies
+
+The folder `coderlegion/` holds a copy of each post for [CoderLegion](https://coderlegion.com), with the same file name as the post. Nuxt Content does not read it, and no workflow publishes it: you post each copy by hand. The copies follow the [CoderLegion guest blog checklist](https://coderlegion.com/guest-blog-checklists).
+
+To post a copy:
+
+1. Copy the fields of the front matter into the CoderLegion form: `title`, `tags`, the cover image and `canonical_url` (the "source URL" field, which marks the post as published first on codejourney.io).
+2. Paste only the text below the second `---` into the editor. CoderLegion shows a pasted front matter as text.
+3. Upload the cover from `public/images/<slug>/cover/cover-coderlegion.png`. CoderLegion wants 1000x420 pixels, JPG or PNG.
+4. Preview the post before you submit it, and check the tables and the boxes.
+
+How a CoderLegion copy differs from the dev.to copy:
+
+- No `<details>` or `{% details %}`: CoderLegion does not document either, so collapsed parts became normal headings.
+- Boxes are CoderLegion "markdown divs": `div-green` (Tip), `div-blue` (Note), `div-red` (Caution). Markdown is not read inside a div, so the text in a box uses HTML (`<code>`, `<a>`, `<strong>`).
+- Only `##` and `###` headings, with words a reader would search for.
+- Each outside link appears once.
+- The conclusion has 6 to 8 lines with the key terms in bold.
+- Image URLs point at `https://raw.githubusercontent.com/hayone1/codejourney-blog/main/public/images/...`, like the dev.to copy, and use the PNG copies of the diagrams.
