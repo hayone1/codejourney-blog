@@ -140,7 +140,7 @@ spec:
       allowedRoutes:
         namespaces:
           from: All   # allow all namespaces including grafana to use this gateway
----
+--- # next document
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -561,7 +561,7 @@ metadata:
   name: selfsigned
 spec:
   selfSigned: {}
----
+--- # next document
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -578,7 +578,7 @@ spec:
   issuerRef:
     kind: ClusterIssuer
     name: selfsigned
----
+--- # next document
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
@@ -586,7 +586,7 @@ metadata:
 spec:
   ca:
     secretName: internal-root-ca
----
+--- # next document
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
