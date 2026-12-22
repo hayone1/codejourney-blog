@@ -34,7 +34,7 @@ jobs:
     environment: devto
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Publish the articles in dev.to/
         uses: sinedied/publish-devto@v2
